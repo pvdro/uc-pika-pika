@@ -45,7 +45,8 @@ class ExampleConsumer(object):
         self._consumer_tag = None
         self._url = amqp_url
         self._consuming = False
-        # Increase prefetch for higher consumer throughput
+        # In production, experiment with higher prefetch values
+        # for higher consumer throughput
         self._prefetch_count = 1
 
     def connect(self):
@@ -62,6 +63,14 @@ class ExampleConsumer(object):
             on_open_callback=self.on_connection_open,
             on_open_error_callback=self.on_connection_open_error,
             on_close_callback=self.on_connection_closed)
+
+    def close_connection(self):
+        self._consuming = False
+        if self._connection.is_closing or self._connection.is_closed:
+            LOGGER.info('Connection is closing or already closed')
+        else:
+            LOGGER.info('Closing connection')
+            self._connection.close()
 
     def on_connection_open(self, _unused_connection):
         """This method is called by pika once the connection to RabbitMQ has
@@ -379,14 +388,6 @@ class ExampleConsumer(object):
             else:
                 self._connection.ioloop.stop()
             LOGGER.info('Stopped')
-
-    def close_connection(self):
-        self._consuming = False
-        if self._connection.is_closing or self._connection.is_closed:
-            LOGGER.info('Connection is closing or already closed')
-        else:
-            LOGGER.info('Closing connection')
-            self._connection.close()
 
 
 class ReconnectingExampleConsumer(object):
